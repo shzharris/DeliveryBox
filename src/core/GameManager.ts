@@ -71,6 +71,10 @@ export class GameManager {
       onKick: () => this.handleKick(),
       onCloseDoor: () => this.handleCloseDoor(),
       onRestart: () => this.restartRound(),
+      onQuickPick: () => {
+        this.audio.unlock();
+        this.throwController.pickNextGroundBox();
+      },
       onToggleMute: () => {
         this.audio.unlock();
         const next = !this.audio.isMuted();
@@ -353,6 +357,14 @@ export class GameManager {
       const horizSpeed = Math.hypot(vel.x, vel.z);
       if (Math.abs(vel.y) < 0.35 && horizSpeed > maxSlideSpeed && horizSpeed < 3.0) {
         maxSlideSpeed = horizSpeed;
+      }
+
+      // Prevent boxes from settling in the feet blind spot directly beneath the camera (z > 1.48, |x| < 1.12)
+      const pos = p.body.translation();
+      if (!p.isThrown && speed < 0.25 && pos.y < 0.45 && pos.z > 1.48 && Math.abs(pos.x) < 1.12) {
+        const pushSide = pos.x >= 0 ? 1 : -1;
+        p.body.wakeUp();
+        p.body.setLinvel({ x: pushSide * 1.45, y: 0.45, z: -0.85 }, true);
       }
 
       // Track fallout frustration: thrown box enters van/doorway then rolls back to ground within 3s

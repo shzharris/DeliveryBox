@@ -37,6 +37,7 @@ export class ThrowController {
   // Pointer drag tracking
   private pointerDownPos = new THREE.Vector2();
   private lastPointerX = 0;
+  private lastPointerY = 0;
   private isPointerDown = false;
   private isDraggingCamera = false;
   private isTouch = false;
@@ -126,6 +127,16 @@ export class ThrowController {
     const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
     this.targetQuat.premultiply(q).normalize();
     this.callbacks.onRotate(this.heldBox);
+  }
+
+  public pickNextGroundBox(): boolean {
+    if (!this.isEnabled() || this.heldBox) return false;
+    const ground = this.getParcels().filter((p) => !p.isHeld && p.getZone() === 'ground');
+    if (ground.length === 0) return false;
+    // Pick the one closest to the player's feet / front
+    ground.sort((a, b) => b.body.translation().z - a.body.translation().z);
+    this.pickupBox(ground[0]);
+    return true;
   }
 
   public cancelHeld(): void {
@@ -350,6 +361,7 @@ export class ThrowController {
     this.isDraggingCamera = false;
     this.pointerDownPos.set(e.clientX, e.clientY);
     this.lastPointerX = e.clientX;
+    this.lastPointerY = e.clientY;
     this.draggedDuringPick = false;
     this.pickedOnThisPress = false;
 
@@ -374,9 +386,12 @@ export class ThrowController {
 
     if (this.isDraggingCamera) {
       const dx = e.clientX - this.lastPointerX;
+      const dy = e.clientY - this.lastPointerY;
       this.lastPointerX = e.clientX;
-      // Natural drag-to-look: dragging left pans view right (+yaw), dragging right pans left (-yaw)
+      this.lastPointerY = e.clientY;
+      // Natural drag-to-look: horizontal turns left/right, vertical tilts down to inspect floor
       this.cameraRig.addTargetYaw(-dx * 0.0042, false);
+      this.cameraRig.addTargetPitch(-dy * 0.0038);
       return;
     }
 

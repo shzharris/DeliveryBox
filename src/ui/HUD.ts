@@ -4,6 +4,7 @@ export interface HudCallbacks {
   onKick: () => void;
   onCloseDoor: () => void;
   onRestart: () => void;
+  onQuickPick: () => void;
   onToggleMute: () => boolean;
 }
 
@@ -42,7 +43,9 @@ export class HUD {
     this.root.innerHTML = `
       <div class="hud-top">
         <div class="hud-stats">
-          <div class="stat-pill"><span class="stat-label">待装</span><strong id="stat-remaining">0</strong></div>
+          <button id="pill-remaining" class="stat-pill stat-clickable" title="点击快速拿起地上剩余箱子">
+            <span class="stat-label">待装</span><strong id="stat-remaining">0</strong>
+          </button>
           <div class="stat-pill stat-ok"><span class="stat-label">车内</span><strong id="stat-loaded">0</strong></div>
           <div class="stat-pill stat-bad"><span class="stat-label">破损</span><strong id="stat-broken">0</strong></div>
           <div id="doorway-badge" class="stat-pill stat-warn hidden">门边卡箱！</div>
@@ -84,6 +87,9 @@ export class HUD {
   }
 
   private bind(): void {
+    this.root.querySelector('#pill-remaining')!.addEventListener('click', () => {
+      this.callbacks.onQuickPick();
+    });
     this.kickBtn.addEventListener('click', () => this.callbacks.onKick());
     this.closeBtn.addEventListener('click', () => this.callbacks.onCloseDoor());
     this.root.querySelector('#btn-restart')!.addEventListener('click', () => {

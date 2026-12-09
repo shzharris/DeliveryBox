@@ -12,6 +12,8 @@ export class CameraRig {
   //   ±55°~74°: natural turn looking down-forward at left/right fan-shaped parcel wings
   private currentYaw = 0;
   private targetYaw = 0;
+  private currentPitch = 0; // radians in [-0.78, 0] (negative = look down at feet)
+  private targetPitch = 0;
 
   private shakeOffset = new THREE.Vector3();
   private shakeIntensity = 0;
@@ -48,8 +50,13 @@ export class CameraRig {
     this.targetYaw = Math.max(-limit, Math.min(limit, this.targetYaw + deltaRad));
   }
 
+  public addTargetPitch(deltaRad: number): void {
+    this.targetPitch = Math.max(-0.78, Math.min(0.08, this.targetPitch + deltaRad));
+  }
+
   public faceVan(): void {
     this.targetYaw = 0;
+    this.targetPitch = 0;
   }
 
   public isFacingVan(): boolean {
@@ -106,6 +113,7 @@ export class CameraRig {
 
     const lerpAlpha = 1 - Math.exp(-12 * dt);
     this.currentYaw += (this.targetYaw - this.currentYaw) * lerpAlpha;
+    this.currentPitch += (this.targetPitch - this.currentPitch) * lerpAlpha;
 
     if (this.shakeIntensity > 0.0005) {
       this.shakeOffset.set(
@@ -143,8 +151,9 @@ export class CameraRig {
     const lookDist = 2.25;
     const lookX = eyeX + Math.sin(this.currentYaw) * lookDist;
     const lookZ = eyeZ - Math.cos(this.currentYaw) * lookDist;
-    // Gently pitch downward when looking at the fan wings so all ground parcels are centered
-    const lookY = THREE.MathUtils.lerp(VAN_FLOOR_Y + 0.52, 0.34, smoothWing);
+    // Gently pitch downward when looking at the fan wings, plus user vertical look-down pitch
+    const baseLookY = THREE.MathUtils.lerp(VAN_FLOOR_Y + 0.52, 0.34, smoothWing);
+    const lookY = baseLookY + Math.tan(this.currentPitch) * 1.45;
 
     this.camera.position.set(
       eyeX + this.shakeOffset.x,
@@ -161,6 +170,8 @@ export class CameraRig {
   public reset(): void {
     this.targetYaw = 0;
     this.currentYaw = 0;
+    this.targetPitch = 0;
+    this.currentPitch = 0;
     this.keysPressed.clear();
   }
 }
