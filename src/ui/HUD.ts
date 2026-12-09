@@ -1,4 +1,3 @@
-import { ParcelCategory } from '../core/constants';
 import { SettlementReport } from '../systems/ScoreSystem';
 
 export interface HudCallbacks {
@@ -6,9 +5,6 @@ export interface HudCallbacks {
   onCloseDoor: () => void;
   onRestart: () => void;
   onToggleMute: () => boolean;
-  onRotateYaw: () => void;
-  onRotateFlip: () => void;
-  onCancelHeld: () => void;
 }
 
 export interface HudStats {
@@ -19,14 +15,6 @@ export interface HudStats {
   kicksUsed: number;
   kickRecommended: boolean;
 }
-
-const CATEGORY_NAME: Record<ParcelCategory, string> = {
-  small: '小件',
-  standard: '标准件',
-  flat: '扁长件',
-  heavy: '大号重件',
-  fragile: '易碎件 ⚠️'
-};
 
 export class HUD {
   private readonly root: HTMLElement;
@@ -39,8 +27,6 @@ export class HUD {
   private muteBtn!: HTMLButtonElement;
   private kickBtn!: HTMLButtonElement;
   private closeBtn!: HTMLButtonElement;
-  private heldBarEl!: HTMLElement;
-  private heldLabelEl!: HTMLElement;
   private toastEl!: HTMLElement;
   private modalEl!: HTMLElement;
   private toastTimer = 0;
@@ -69,13 +55,6 @@ export class HUD {
 
       <div id="hud-toast" class="hud-toast hidden"></div>
 
-      <div id="held-bar" class="held-bar hidden">
-        <span id="held-label" class="held-label">07号 标准件</span>
-        <button id="btn-rot-yaw" class="mini-btn">Q 水平转90°</button>
-        <button id="btn-rot-flip" class="mini-btn">E 翻面立起</button>
-        <button id="btn-cancel-held" class="mini-btn mini-cancel">放回</button>
-      </div>
-
       <div class="hud-bottom">
         <div class="main-actions">
           <button id="btn-kick" class="action-btn btn-kick hidden">
@@ -86,7 +65,7 @@ export class HUD {
           </button>
         </div>
         <div class="controls-hint">
-          拖拽空白处 / 滚轮左右转头挑箱 · 点选箱子自动回正瞄准车厢 · <b>Q/E</b> 旋转
+          拖拽空白处 / 滚轮左右转头挑箱 · 点选箱子自动回正，点击车厢内扔出
         </div>
       </div>
 
@@ -100,8 +79,6 @@ export class HUD {
     this.muteBtn = this.root.querySelector('#btn-mute')!;
     this.kickBtn = this.root.querySelector('#btn-kick')!;
     this.closeBtn = this.root.querySelector('#btn-close-door')!;
-    this.heldBarEl = this.root.querySelector('#held-bar')!;
-    this.heldLabelEl = this.root.querySelector('#held-label')!;
     this.toastEl = this.root.querySelector('#hud-toast')!;
     this.modalEl = this.root.querySelector('#settlement-modal')!;
   }
@@ -115,16 +92,6 @@ export class HUD {
     this.muteBtn.addEventListener('click', () => {
       const muted = this.callbacks.onToggleMute();
       this.muteBtn.textContent = muted ? '🔇' : '🔊';
-    });
-
-    this.root.querySelector('#btn-rot-yaw')!.addEventListener('click', () => {
-      this.callbacks.onRotateYaw();
-    });
-    this.root.querySelector('#btn-rot-flip')!.addEventListener('click', () => {
-      this.callbacks.onRotateFlip();
-    });
-    this.root.querySelector('#btn-cancel-held')!.addEventListener('click', () => {
-      this.callbacks.onCancelHeld();
     });
   }
 
@@ -157,16 +124,6 @@ export class HUD {
       this.closeBtn.classList.remove('btn-close-ready');
       this.closeBtn.textContent = '🚪 关门结算';
     }
-  }
-
-  public setHeldParcel(label: string | null, category?: ParcelCategory): void {
-    if (!label || !category) {
-      this.heldBarEl.classList.add('hidden');
-      return;
-    }
-    this.heldLabelEl.textContent = `${label}号 · ${CATEGORY_NAME[category]}`;
-    this.heldLabelEl.classList.toggle('is-fragile', category === 'fragile');
-    this.heldBarEl.classList.remove('hidden');
   }
 
   public showToast(msg: string, durationMs = 2000): void {

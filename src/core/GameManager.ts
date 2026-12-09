@@ -76,16 +76,7 @@ export class GameManager {
         const next = !this.audio.isMuted();
         this.audio.setMuted(next);
         return next;
-      },
-      onRotateYaw: () => {
-        this.audio.unlock();
-        this.throwController.rotateYaw90();
-      },
-      onRotateFlip: () => {
-        this.audio.unlock();
-        this.throwController.rotateFlip90();
-      },
-      onCancelHeld: () => this.throwController.cancelHeld()
+      }
     });
 
     this.setupLighting();
@@ -110,14 +101,13 @@ export class GameManager {
       () => this.parcels,
       () => this.state === 'playing',
       {
-        onPickup: (box) => {
+        onPickup: () => {
           this.audio.unlock();
           this.audio.playPickup();
           // Automatically swing camera back to face the van when picking from left/right zones!
           if (!this.cameraRig.isFacingVan()) {
             this.cameraRig.faceVan();
           }
-          this.hud.setHeldParcel(box.label, box.category);
         },
         onRotate: () => {
           this.audio.unlock();
@@ -126,11 +116,8 @@ export class GameManager {
         onThrow: () => {
           this.audio.unlock();
           this.audio.playThrow();
-          this.hud.setHeldParcel(null);
         },
-        onCancel: () => {
-          this.hud.setHeldParcel(null);
-        }
+        onCancel: () => {}
       }
     );
 
@@ -212,7 +199,6 @@ export class GameManager {
     }
 
     this.hud.hideSettlement();
-    this.hud.setHeldParcel(null);
     this.hud.setActionsDisabled(false);
     this.syncHudStats();
     this.hud.showToast(`本局 ${this.parcels.length} 件（80% 货量）— 拖拽空白处或滚轮转头挑箱！`, 2800);
