@@ -163,6 +163,7 @@ export class ThrowController {
     this.canvas.addEventListener('pointerdown', this.onPointerDown);
     window.addEventListener('pointermove', this.onPointerMove);
     window.addEventListener('pointerup', this.onPointerUp);
+    window.addEventListener('pointercancel', this.onPointerCancel);
     this.canvas.addEventListener('wheel', this.onWheel, { passive: false });
     this.canvas.addEventListener('contextmenu', (e) => {
       e.preventDefault();
@@ -259,6 +260,7 @@ export class ThrowController {
   }
 
   private pickupBox(box: ParcelBox): void {
+    this.isDraggingCamera = false;
     this.heldBox = box;
     box.isHeld = true;
     box.isThrown = false;
@@ -426,6 +428,12 @@ export class ThrowController {
         this.throwHeldBox();
       }
     }
+  };
+
+  private onPointerCancel = (): void => {
+    this.isPointerDown = false;
+    this.isDraggingCamera = false;
+    this.canvas.style.cursor = 'grab';
   };
 
   public update(dt: number): void {
