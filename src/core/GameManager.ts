@@ -104,10 +104,8 @@ export class GameManager {
         onPickup: () => {
           this.audio.unlock();
           this.audio.playPickup();
-          // Automatically swing camera back to face the van when picking from left/right zones!
-          if (!this.cameraRig.isFacingVan()) {
-            this.cameraRig.faceVan();
-          }
+          // Always swing camera cleanly back to face center of van when picking a parcel
+          this.cameraRig.faceVan();
         },
         onRotate: () => {
           this.audio.unlock();
