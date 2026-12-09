@@ -41,6 +41,7 @@ export class ThrowController {
   private isDraggingCamera = false;
   private isTouch = false;
   private draggedDuringPick = false;
+  private pickedOnThisPress = false;
 
   private readonly scene: THREE.Scene;
   private readonly canvas: HTMLCanvasElement;
@@ -179,15 +180,15 @@ export class ThrowController {
     this.cameraRig.addTargetYaw(delta * 0.0018, this.heldBox !== null);
   };
 
-  private updateNdc(clientX: number, clientY: number, applyTouchOffset = false): void {
+  private updateNdc(clientX: number, clientY: number, touchOffsetPx = 0): void {
     const rect = this.canvas.getBoundingClientRect();
-    const yAdjusted = applyTouchOffset ? clientY - 60 : clientY;
+    const yAdjusted = clientY - touchOffsetPx;
     this.ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
     this.ndc.y = -((yAdjusted - rect.top) / rect.height) * 2 + 1;
   }
 
   private pickGroundBoxAt(clientX: number, clientY: number): ParcelBox | null {
-    this.updateNdc(clientX, clientY, false);
+    this.updateNdc(clientX, clientY, 0);
     this.raycaster.setFromCamera(this.ndc, this.cameraRig.camera);
 
     const groundMeshes: THREE.Object3D[] = [];
@@ -209,7 +210,9 @@ export class ThrowController {
 
   private updateAimTarget(clientX: number, clientY: number): void {
     if (!this.heldBox) return;
-    this.updateNdc(clientX, clientY, this.isTouch);
+    // Only apply slight finger offset while actively dragging, never on a direct tap
+    const touchOffset = this.isTouch && this.draggedDuringPick ? 20 : 0;
+    this.updateNdc(clientX, clientY, touchOffset);
     this.raycaster.setFromCamera(this.ndc, this.cameraRig.camera);
 
     const targets: THREE.Object3D[] = [...this.van.raycastTargets];
@@ -346,10 +349,12 @@ export class ThrowController {
     this.pointerDownPos.set(e.clientX, e.clientY);
     this.lastPointerX = e.clientX;
     this.draggedDuringPick = false;
+    this.pickedOnThisPress = false;
 
     if (!this.heldBox) {
       const box = this.pickGroundBoxAt(e.clientX, e.clientY);
       if (box) {
+        this.pickedOnThisPress = true;
         this.pickupBox(box);
       } else {
         // Dragging on empty space smoothly turns the player's view (Scheme A)
@@ -357,7 +362,7 @@ export class ThrowController {
         this.canvas.style.cursor = 'grabbing';
       }
     } else {
-      // Already holding a box (PC click-move-click mode): update aim immediately
+      // Already holding a box: update aim immediately
       this.updateAimTarget(e.clientX, e.clientY);
     }
   };
@@ -416,8 +421,8 @@ export class ThrowController {
     }
 
     if (this.hasValidTarget) {
-      // Throw if user dragged to aim OR clicked to confirm throw
-      if (this.draggedDuringPick || !this.isTouch) {
+      // Throw if user dragged to aim OR tapped/clicked after already holding a box
+      if (this.draggedDuringPick || !this.pickedOnThisPress) {
         this.throwHeldBox();
       }
     }
